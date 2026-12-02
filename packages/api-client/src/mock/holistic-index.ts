@@ -352,7 +352,7 @@ export function playbookOf(insights: readonly HolisticInsight[], dimensions: rea
   const scoreOf = (d: HolisticDimension) => dimensions.find((x) => x.dimension === d)?.score ?? NEUTRAL;
   const ordered = [...insights].sort((a, b) => scoreOf(a.dimension) - scoreOf(b.dimension));
   const steps = ordered.filter((i) => i.trend === 'down' || scoreOf(i.dimension) < 65).slice(0, 3).map((i) => i.action);
-  steps.push('When you notice something good, add it as a star. Each one shows up in their Growth Moments.');
+  steps.push('Notice and encourage good moments — stars from teachers show up in their Growth Moments.');
   return steps;
 }
 

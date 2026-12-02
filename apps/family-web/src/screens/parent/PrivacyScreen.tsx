@@ -6,7 +6,7 @@ const SECTIONS: { title: string; points: string[] }[] = [
   {
     title: 'What we keep',
     points: [
-      'What teachers and you write about your child: stars and observations, with their area and date.',
+      'Stars from teachers and observations you share, with their area and date.',
       'The activities your child has been set and the ones they finished.',
       'Wellbeing check-ins (mood, energy, sleep and active time) only if you turn them on below.',
       'Health and care needs that you or the school office add on the Health tab: conditions, allergies, medicine, what to do and who to call.',

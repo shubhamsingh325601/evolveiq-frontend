@@ -117,7 +117,8 @@ export function ObservationForm({
     resolver: zodResolver(observationSchema),
     defaultValues: {
       studentId: defaultStudentId ?? students[0]?.id ?? '',
-      tone: defaultTone ?? ('' as ObservationTone),
+      // Only teachers give stars; parents always submit concerns/observations.
+      tone: isTeacher ? (defaultTone ?? ('' as ObservationTone)) : 'concern',
       area: '' as ObservationArea,
       description: '',
       when: 'today',
@@ -139,27 +140,22 @@ export function ObservationForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studentKey, defaultStudentId, getValues, setValue]);
 
-  const tone = watch('tone') as ObservationTone | '';
-  const isPositive = tone === 'positive';
-  const isConcern = tone === 'concern';
+  const tone = (isTeacher ? watch('tone') : 'concern') as ObservationTone | '';
+  const isPositive = isTeacher && tone === 'positive';
+  const isConcern = !isTeacher || tone === 'concern';
   const student = students.find((candidate) => candidate.id === watch('studentId'));
   const childName = student ? firstNameOf(student.fullName) : isTeacher ? 'the student' : 'your child';
   const childPossessive = student ? possessive(childName) : `${childName}’s`;
 
-  const toneDescriptions: Record<ObservationTone, string> = isTeacher
-    ? {
-        positive: `A strength, a win or good behaviour. It becomes a star on ${childPossessive} profile straight away, for ${childName} and their family to see.`,
-        concern: 'Something that needs attention. It goes to the counsellor’s review queue.',
-      }
-    : {
-        positive: `A kind act, a win or something new ${childName} managed. It becomes a star on ${childPossessive} profile straight away.`,
-        concern: 'A worry, or a change you have noticed. The school counsellor reads it and decides what would help.',
-      };
+  const toneDescriptions: Record<ObservationTone, string> = {
+    positive: `A strength, a win or good behaviour. It becomes a star on ${childPossessive} profile straight away, for ${childName} and their family to see.`,
+    concern: 'Something that needs attention. It goes to the counsellor’s review queue.',
+  };
 
   const submit = handleSubmit((values) => {
     const observation: NewObservation = {
       studentId: values.studentId,
-      tone: values.tone,
+      tone: isTeacher ? values.tone : 'concern',
       area: values.area,
       description: values.description.trim(),
       when: values.when as ObservationWhen,
@@ -190,19 +186,21 @@ export function ObservationForm({
         </Select>
       </FormField>
 
-      <Fieldset legend="What kind of observation is this" error={errors.tone?.message}>
-        <Controller
-          control={control}
-          name="tone"
-          render={({ field }) => (
-            <ObservationTonePicker
-              value={field.value || null}
-              onChange={field.onChange}
-              descriptions={toneDescriptions}
-            />
-          )}
-        />
-      </Fieldset>
+      {isTeacher ? (
+        <Fieldset legend="What kind of observation is this" error={errors.tone?.message}>
+          <Controller
+            control={control}
+            name="tone"
+            render={({ field }) => (
+              <ObservationTonePicker
+                value={field.value || null}
+                onChange={field.onChange}
+                descriptions={toneDescriptions}
+              />
+            )}
+          />
+        </Fieldset>
+      ) : null}
 
       <FormField
         label="Which area does this fit"

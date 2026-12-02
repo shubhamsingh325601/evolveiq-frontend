@@ -22,7 +22,19 @@ import {
   StreakIndicator,
 } from '@evolveiq/domain';
 import { Link } from 'react-router-dom';
-import { buttonClasses, Card, Check, ChevronRight, EmptyState, ErrorState, LoadingState, PageHeader, Sprout, Star } from '@evolveiq/ui';
+import {
+  Accordion,
+  buttonClasses,
+  Card,
+  Check,
+  ChevronRight,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageHeader,
+  Sprout,
+  Star,
+} from '@evolveiq/ui';
 
 /** The student's progress, graphs first (client feedback, 28 Oct 2026): score and trajectory, stars by month and the streak, then the detail. */
 export function ProgressScreen() {
@@ -67,8 +79,8 @@ export function ProgressScreen() {
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <StarsOverTime stars={stars.data ?? []} audience="student" />
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <StarsOverTime stars={stars.data ?? []} audience="student" collapsible defaultOpen={false} />
         <Card isPlayful className="flex flex-wrap items-center justify-between gap-6 p-6">
           <StreakIndicator days={streak.data?.days ?? 0} lastSevenDays={lastSevenDays(finishedDays, businessDate())} />
           {longest > 0 ? (
@@ -80,51 +92,59 @@ export function ProgressScreen() {
         </Card>
       </div>
 
-      <StarBoard stars={stars.data ?? []} audience="student" isLoading={stars.isLoading} limit={5} />
+      <StarBoard stars={stars.data ?? []} audience="student" isLoading={stars.isLoading} limit={5} collapsible defaultOpen />
 
-      <GrowthMoments moments={moments.data ?? []} audience="student" isLoading={moments.isLoading} />
+      <GrowthMoments moments={moments.data ?? []} audience="student" isLoading={moments.isLoading} collapsible defaultOpen={false} />
 
-      <section>
-        <h2 className="text-2xl font-semibold tracking-tight text-ink">What we are working on</h2>
+      <Accordion
+        title="What we are working on"
+        icon={Sprout}
+        iconClassName="text-jade-500"
+        badge={(growthAreas.data ?? []).length > 0 ? `${(growthAreas.data ?? []).length} active` : undefined}
+        defaultOpen
+        isPlayful
+      >
         {(growthAreas.data ?? []).length === 0 ? (
           <EmptyState
-            className="mt-4"
             icon={Sprout}
             title="Nothing set yet"
             description="Your school will add something here soon."
           />
         ) : (
-          <GrowthAreaList className="mt-4 md:grid-cols-2" growthAreas={growthAreas.data ?? []} />
+          <GrowthAreaList className="md:grid-cols-2" growthAreas={growthAreas.data ?? []} />
         )}
-      </section>
+      </Accordion>
 
-      <section>
-        <h2 className="text-2xl font-semibold tracking-tight text-ink">Things you have finished</h2>
+      <Accordion
+        title="Things you have finished"
+        icon={Check}
+        iconClassName="text-jade-500"
+        badge={`${finished.length} finished`}
+        defaultOpen={false}
+        isPlayful
+      >
         {finished.length === 0 ? (
           <EmptyState
-            className="mt-4"
             icon={Star}
             title="Nothing finished yet"
             description="Finish an activity from today and it will appear here."
           />
         ) : (
-          <Card isPlayful className="mt-4 overflow-hidden">
-            <ul className="divide-y divide-line-soft">
-              {[...finished]
-                .sort((a, b) => b.completedAt.localeCompare(a.completedAt))
-                .map((mission) => (
-                  <li key={mission.id} className="flex items-center gap-4 px-6 py-4">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-jade-500 text-white shadow-[0_6px_16px_-6px_rgba(31,168,120,0.8)]">
-                      <Check className="size-5" strokeWidth={3} />
-                    </span>
-                    <span className="min-w-0 flex-1 text-base font-medium text-ink">{mission.activity.title}</span>
-                    <span className="text-sm text-jade-700">Finished {relativeDayPhrase(mission.completedAt)}</span>
-                  </li>
-                ))}
-            </ul>
-          </Card>
+          <ul className="divide-y divide-line-soft">
+            {[...finished]
+              .sort((a, b) => b.completedAt.localeCompare(a.completedAt))
+              .map((mission) => (
+                <li key={mission.id} className="flex items-center gap-4 py-4 first:pt-0 last:pb-0">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-jade-500 text-white shadow-[0_6px_16px_-6px_rgba(31,168,120,0.8)]">
+                    <Check className="size-5" strokeWidth={3} />
+                  </span>
+                  <span className="min-w-0 flex-1 text-base font-medium text-ink">{mission.activity.title}</span>
+                  <span className="text-sm text-jade-700">Finished {relativeDayPhrase(mission.completedAt)}</span>
+                </li>
+              ))}
+          </ul>
         )}
-      </section>
+      </Accordion>
     </div>
   );
 }

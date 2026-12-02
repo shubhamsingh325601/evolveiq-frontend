@@ -993,6 +993,9 @@ function readObservationBody(body: Body, isTeacher: boolean) {
 
 function createObservation(actor: MockUser, body: Body, authorRole: 'parent' | 'teacher'): MockObservation {
   const input = readObservationBody(body, authorRole === 'teacher');
+  if (authorRole === 'parent' && input.tone === 'positive') {
+    throw Errors.validation([{ field: 'tone', message: 'only teachers can give stars' }]);
+  }
   const student = studentInScope(actor, input.studentId);
   if (!student || !student.schoolId) throw Errors.invalidReference('studentId', 'Student not found.');
   const observation: MockObservation = {
@@ -1359,9 +1362,11 @@ function growthAreasOf(studentId: string, beforeDay?: string): string[] {
   return areas.slice(0, MAX_GROWTH_AREAS).map((area) => DEVELOPMENT_AREA_NAMES[area]);
 }
 
-/** A student's stars: their positive observations, newest first. */
+/** A student's stars: their teacher-given positive observations, newest first. */
 function starsOf(studentId: string): MockObservation[] {
-  return state.observations.filter((o) => o.studentId === studentId && o.tone === 'positive').sort(newestFirst);
+  return state.observations
+    .filter((o) => o.studentId === studentId && o.tone === 'positive' && o.authorRole === 'teacher')
+    .sort(newestFirst);
 }
 
 /** The backend's star shape: the words, the area and who gave it — never the learning-behaviour area. */
@@ -1422,10 +1427,10 @@ function progressStudent(actor: MockUser, studentId: string): MockUser {
   return student;
 }
 
-/** Everything the index needs about one child: observations, and activities set and finished. */
+/** Everything the index needs about one child: observations (stars from teachers only), and activities set and finished. */
 function evidenceOf(studentId: string) {
   const signals: Signal[] = state.observations
-    .filter((o) => o.studentId === studentId)
+    .filter((o) => o.studentId === studentId && (o.tone === 'concern' || o.authorRole === 'teacher'))
     .map((o) => ({ tone: o.tone, area: o.area, level: o.level, status: o.status, at: new Date(o.createdAt) }));
   const assignments = state.assignments.filter((a) => a.studentId === studentId);
   const done = assignments.flatMap((a) => {
@@ -1847,7 +1852,7 @@ const notificationHandlers = {
     const isParent = actor.role === 'parent';
 
     if (isStudent || isParent) {
-      for (const star of state.observations.filter((o) => o.tone === 'positive' && reach(o.studentId))) {
+      for (const star of state.observations.filter((o) => o.tone === 'positive' && o.authorRole === 'teacher' && reach(o.studentId))) {
         const name = firstNameOf(userById(star.studentId)!.fullName);
         push({
           id: `star:${star.id}`,

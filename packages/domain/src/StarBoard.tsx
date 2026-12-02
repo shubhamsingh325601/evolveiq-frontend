@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import type { Star } from '@evolveiq/api-client';
-import { Card, cn, LoadingState, Quote, Star as StarIcon } from '@evolveiq/ui';
+import { Accordion, Card, cn, LoadingState, Quote, Star as StarIcon } from '@evolveiq/ui';
 import { OBSERVATION_AREA_ICONS } from './area-icons';
 import { formatRelativeDay } from './format-date';
 import { possessive } from './holistic-index';
@@ -16,78 +16,51 @@ export interface StarBoardProps {
   limit?: number;
   /** A button at the end of the heading, such as "Give a star". */
   action?: ReactNode;
+  collapsible?: boolean;
+  defaultOpen?: boolean;
   className?: string;
 }
 
 /** The little row of stars under the count stops growing here, and says "+n" instead. */
 const MAX_DRAWN = 12;
 
-function countFrom(stars: Star[], role: 'teacher' | 'parent'): number {
-  return stars.filter((star) => star.givenBy.role === role).length;
-}
-
 /**
- * A child's stars: one for every good thing a teacher or their parent noticed,
- * each with the giver's own words. It is the product's reward for the good
+ * A child's stars: one for every good thing a teacher noticed at school,
+ * each with the teacher's own words. It is the product's reward for the good
  * days — a count to be proud of, and the reasons behind it — so it reads the
  * same to the child, their family and their teachers, in their own terms.
  */
-export function StarBoard({ stars, name, audience, isLoading = false, limit = 3, action, className }: StarBoardProps) {
+export function StarBoard({
+  stars,
+  name,
+  audience,
+  isLoading = false,
+  limit = 3,
+  action,
+  collapsible = false,
+  defaultOpen = true,
+  className,
+}: StarBoardProps) {
   const [isShowingAll, setIsShowingAll] = useState(false);
   const headingId = useId();
-  const count = stars.length;
-  const fromSchool = countFrom(stars, 'teacher');
-  const fromHome = countFrom(stars, 'parent');
-  const shown = isShowingAll ? stars : stars.slice(0, limit);
+  const schoolStars = stars.filter((star) => star.givenBy.role === 'teacher');
+  const count = schoolStars.length;
+  const shown = isShowingAll ? schoolStars : schoolStars.slice(0, limit);
   const isStudent = audience === 'student';
 
   const title = isStudent ? 'Your stars' : name ? `${possessive(name)} stars` : 'Stars';
-  const sources = [fromSchool > 0 ? `${fromSchool} from school` : null, fromHome > 0 ? `${fromHome} from home` : null]
-    .filter(Boolean)
-    .join(' · ');
+  const sources = count > 0 ? 'From school' : null;
   const emptyText = isStudent
-    ? 'When your teacher or your family notices something great you did, it lands here as a star.'
+    ? 'When your teacher notices something great you did, it lands here as a star.'
     : audience === 'family'
-      ? `When ${name ?? 'your child'} does something good, add it as something to celebrate. Teachers give stars too.`
+      ? `When a teacher notices something great ${name ?? 'your child'} did, it lands here as a star.`
       : `Give ${name ?? 'them'} one when you notice something good.`;
 
-  return (
-    <Card
-      as="section"
-      aria-labelledby={headingId}
-      isPlayful
-      className={cn('relative isolate overflow-hidden p-6 sm:p-7', className)}
-    >
-      <span
-        aria-hidden="true"
-        className="absolute -right-16 -top-24 -z-10 size-64 rounded-full bg-gradient-to-br from-star-100 to-star-200/60 blur-3xl"
-      />
-
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-4">
-          <span
-            aria-hidden="true"
-            className="flex size-16 shrink-0 animate-star-pop items-center justify-center rounded-2xl bg-gradient-to-br from-star-300 to-star-500 shadow-[0_14px_30px_-14px_rgba(202,138,4,0.85)] ring-4 ring-white/70"
-          >
-            <StarIcon className="size-8 fill-white text-white" />
-          </span>
-          <div className="min-w-0">
-            <h2 id={headingId} className="text-lg font-black tracking-tight text-ink">
-              {title}
-            </h2>
-            <p className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-4xl font-black leading-none tracking-tight text-ink tabular-nums">{count}</span>
-              <span className="text-sm font-bold text-ink-muted">{count === 1 ? 'star' : 'stars'}</span>
-            </p>
-            {sources ? <p className="mt-1.5 text-sm font-medium text-star-800">{sources}</p> : null}
-          </div>
-        </div>
-        {action}
-      </div>
-
+  const details = (
+    <>
       {count > 0 ? (
-        <div aria-hidden="true" className="mt-5 flex flex-wrap items-center gap-1.5">
-          {stars.slice(0, MAX_DRAWN).map((star) => (
+        <div aria-hidden="true" className={cn('flex flex-wrap items-center gap-1.5', !collapsible && 'mt-5')}>
+          {schoolStars.slice(0, MAX_DRAWN).map((star) => (
             <StarIcon key={star.id} className="size-5 fill-star-400 text-star-500" />
           ))}
           {count > MAX_DRAWN ? (
@@ -99,7 +72,7 @@ export function StarBoard({ stars, name, audience, isLoading = false, limit = 3,
       {isLoading ? <LoadingState className="mt-4" /> : null}
 
       {!isLoading && count === 0 ? (
-        <p className="mt-5 max-w-prose text-sm text-ink-muted">
+        <p className={cn('max-w-prose text-sm text-ink-muted', !collapsible && 'mt-5')}>
           <span className="font-bold text-ink">No stars yet. </span>
           {emptyText}
         </p>
@@ -158,6 +131,63 @@ export function StarBoard({ stars, name, audience, isLoading = false, limit = 3,
           {isShowingAll ? 'Show the newest only' : `Show all ${count} stars`}
         </button>
       ) : null}
+    </>
+  );
+
+  if (collapsible) {
+    return (
+      <Accordion
+        title={title}
+        icon={StarIcon}
+        iconClassName="fill-star-400 text-star-500"
+        badge={`${count} ${count === 1 ? 'star' : 'stars'}`}
+        badgeClassName="border-star-200 bg-star-50 text-star-800"
+        actions={action}
+        defaultOpen={defaultOpen}
+        isPlayful
+        className={className}
+      >
+        {sources ? <p className="mb-3 text-xs font-bold uppercase tracking-wider text-star-800">{sources}</p> : null}
+        {details}
+      </Accordion>
+    );
+  }
+
+  return (
+    <Card
+      as="section"
+      aria-labelledby={headingId}
+      isPlayful
+      className={cn('relative isolate overflow-hidden p-6 sm:p-7', className)}
+    >
+      <span
+        aria-hidden="true"
+        className="absolute -right-16 -top-24 -z-10 size-64 rounded-full bg-gradient-to-br from-star-100 to-star-200/60 blur-3xl"
+      />
+
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <span
+            aria-hidden="true"
+            className="flex size-16 shrink-0 animate-star-pop items-center justify-center rounded-2xl bg-gradient-to-br from-star-300 to-star-500 shadow-[0_14px_30px_-14px_rgba(202,138,4,0.85)] ring-4 ring-white/70"
+          >
+            <StarIcon className="size-8 fill-white text-white" />
+          </span>
+          <div className="min-w-0">
+            <h2 id={headingId} className="text-lg font-black tracking-tight text-ink">
+              {title}
+            </h2>
+            <p className="mt-0.5 flex items-baseline gap-2">
+              <span className="text-4xl font-black leading-none tracking-tight text-ink tabular-nums">{count}</span>
+              <span className="text-sm font-bold text-ink-muted">{count === 1 ? 'star' : 'stars'}</span>
+            </p>
+            {sources ? <p className="mt-1.5 text-sm font-medium text-star-800">{sources}</p> : null}
+          </div>
+        </div>
+        {action}
+      </div>
+
+      {details}
     </Card>
   );
 }

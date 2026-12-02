@@ -1,20 +1,11 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useChildren, useCreateFamilyObservation, type NewObservation, type ObservationTone } from '@evolveiq/api-client';
+import { useChildren, useCreateFamilyObservation, type NewObservation } from '@evolveiq/api-client';
 import { BackLink, ObservationForm } from '@evolveiq/domain';
-import { Card, cn, ErrorState, LoadingState, PageHeader, Search, Star, type IconComponent } from '@evolveiq/ui';
+import { Card, cn, ErrorState, LoadingState, PageHeader, Search, type IconComponent } from '@evolveiq/ui';
 
-/** What happens to an observation after a parent sends it, for each kind. */
+/** What happens to an observation after a parent sends it. */
 const NEXT_STEPS: { title: string; icon: IconComponent; iconClassName: string; steps: string[] }[] = [
-  {
-    title: 'Something to celebrate',
-    icon: Star,
-    iconClassName: 'bg-star-50 text-star-600 ring-star-200 [&>svg]:fill-star-400',
-    steps: [
-      'It becomes a star on your child’s profile straight away.',
-      'Your child sees the star with your words, and so do their teachers.',
-    ],
-  },
   {
     title: 'Something to look into',
     icon: Search,
@@ -27,8 +18,6 @@ const NEXT_STEPS: { title: string; icon: IconComponent; iconClassName: string; s
   },
 ];
 
-const isTone = (value: string | null): value is ObservationTone => value === 'positive' || value === 'concern';
-
 export function NewObservationScreen() {
   const children = useChildren();
   const createObservation = useCreateFamilyObservation();
@@ -40,15 +29,12 @@ export function NewObservationScreen() {
   if (children.isError) return <ErrorState onRetry={() => void children.refetch()} />;
 
   const defaultStudentId = searchParams.get('childId') ?? undefined;
-  const requestedTone = searchParams.get('tone');
-  const defaultTone = isTone(requestedTone) ? requestedTone : undefined;
 
   const handleSubmit = async (observation: NewObservation) => {
     setSubmitError(undefined);
     try {
       await createObservation.mutateAsync(observation);
-      // A star is worth seeing land: back to the child it was given to.
-      navigate(observation.tone === 'positive' ? `/parent/children/${observation.studentId}` : '/parent/observations');
+      navigate('/parent/observations');
     } catch {
       setSubmitError('We could not send that. Check your connection and try again.');
     }
@@ -59,7 +45,7 @@ export function NewObservationScreen() {
       <PageHeader
         back={<BackLink to="/parent/observations">Observations</BackLink>}
         title="Add an observation"
-        subtitle="Celebrate something good, or write down something to look into. There is no wrong thing to record."
+        subtitle="Write down something to look into. The school counsellor reads every observation."
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
@@ -68,7 +54,6 @@ export function NewObservationScreen() {
             variant="parent"
             students={children.data ?? []}
             {...(defaultStudentId ? { defaultStudentId } : {})}
-            {...(defaultTone ? { defaultTone } : {})}
             onSubmit={handleSubmit}
             onCancel={() => navigate('/parent/observations')}
             isSubmitting={createObservation.isPending}

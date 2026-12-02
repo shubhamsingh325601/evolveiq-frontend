@@ -38,9 +38,9 @@ import {
   yearsTracked,
 } from '@evolveiq/domain';
 import {
+  Accordion,
   buttonClasses,
   CalendarDays,
-  Card,
   Check,
   ChevronRight,
   ClipboardList,
@@ -54,7 +54,6 @@ import {
   RuledList,
   RuledListItem,
   Search,
-  SectionTitle,
   Siren,
   Sprout,
   Star,
@@ -101,10 +100,9 @@ export function ChildDashboardScreen() {
 
   const firstName = firstNameOf(child.fullName);
   const newObservationPath = `/parent/observations/new?childId=${child.id}`;
-  const celebratePath = `${newObservationPath}&tone=positive`;
   const concernPath = `${newObservationPath}&tone=concern`;
   const summaryPath = `/parent/children/${child.id}/summary`;
-  const childStars = stars.data ?? [];
+  const childStars = (stars.data ?? []).filter((star) => star.givenBy.role === 'teacher');
 
   const all = assignments.data ?? [];
   const toDo = all.filter((assignment) => !assignment.isDone);
@@ -193,7 +191,7 @@ export function ChildDashboardScreen() {
         />
       </div>
 
-      <StarsOverTime stars={childStars} name={firstName} audience="family" />
+      <StarsOverTime stars={childStars} name={firstName} audience="family" collapsible defaultOpen={false} />
 
       {index ? (
         <div className="flex flex-wrap gap-3">
@@ -214,55 +212,65 @@ export function ChildDashboardScreen() {
         </div>
       ) : null}
 
-      <Card isPlayful className="flex flex-col gap-5 p-6 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <SectionTitle icon={CalendarDays} iconClassName="text-jade-500">
-            {summary.data ? formatMonth(summary.data.month) : 'This month'}
-          </SectionTitle>
+      <Accordion
+        title={summary.data ? formatMonth(summary.data.month) : 'This month'}
+        icon={CalendarDays}
+        iconClassName="text-jade-500"
+        actions={
           <Link to={summaryPath} className={buttonClasses({ size: 'sm', variant: 'secondary' })}>
             Earlier months
             <ChevronRight />
           </Link>
+        }
+        defaultOpen
+        isPlayful
+      >
+        <div className="flex flex-col gap-5">
+          {summary.isLoading ? <LoadingState label="Writing this month’s summary" /> : null}
+          {summary.data ? <Quote size="lg">{summary.data.text}</Quote> : null}
+          {summary.isError ? (
+            <p className="text-sm text-ink-muted">This month’s summary is not ready yet.</p>
+          ) : null}
+          {streak.data ? (
+            <StreakIndicator days={streak.data.days} lastSevenDays={lastSevenDays(finishedDays, businessDate())} />
+          ) : null}
         </div>
-        {summary.isLoading ? <LoadingState label="Writing this month’s summary" /> : null}
-        {summary.data ? <Quote size="lg">{summary.data.text}</Quote> : null}
-        {summary.isError ? (
-          <p className="text-sm text-ink-muted">This month’s summary is not ready yet.</p>
-        ) : null}
-        {streak.data ? (
-          <StreakIndicator days={streak.data.days} lastSevenDays={lastSevenDays(finishedDays, businessDate())} />
-        ) : null}
-      </Card>
+      </Accordion>
 
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-6">
         <div className="flex flex-col gap-8">
-          <StarBoard stars={childStars} name={firstName} audience="family" isLoading={stars.isLoading} />
-          <GrowthMoments moments={moments.data ?? []} name={firstName} audience="family" isLoading={moments.isLoading} />
+          <StarBoard stars={childStars} name={firstName} audience="family" isLoading={stars.isLoading} collapsible defaultOpen />
+          <GrowthMoments
+            moments={moments.data ?? []}
+            name={firstName}
+            audience="family"
+            isLoading={moments.isLoading}
+            collapsible
+            defaultOpen={false}
+          />
 
-          <section>
-            <SectionTitle>Pending actions and tasks</SectionTitle>
+          <Accordion
+            title="Pending actions and tasks"
+            icon={ClipboardList}
+            badge={toDo.length > 0 ? `${toDo.length} to do` : `${tasks.length} total`}
+            defaultOpen
+            isPlayful
+          >
             {assignments.isLoading ? <LoadingState /> : null}
             {tasks.length === 0 && !assignments.isLoading ? (
               <EmptyState
-                className="mt-3"
                 icon={ClipboardList}
                 title="Nothing set right now"
                 description={`When ${possessive(firstName)} school sets an activity, it shows up here.`}
               />
             ) : (
-              <AssignmentChecklist className="mt-3" variant="parent" items={tasks} />
+              <AssignmentChecklist variant="parent" items={tasks} />
             )}
-          </section>
+          </Accordion>
         </div>
 
         <div className="flex flex-col gap-8">
-          <div className="grid grid-cols-3 gap-3 sm:gap-4">
-            <QuickLinkTile
-              to={celebratePath}
-              label="Celebrate something"
-              icon={Star}
-              iconClassName="border-star-200 bg-star-50 text-star-600 [&>svg]:fill-star-400"
-            />
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <QuickLinkTile
               to={concernPath}
               label="Raise a concern"
@@ -277,68 +285,69 @@ export function ChildDashboardScreen() {
             />
           </div>
 
-          <UpcomingEventsCard notices={notices.data ?? []} to="/parent/notices" />
-          <SchoolNewsCard notices={notices.data ?? []} honours={honours.data ?? []} to="/parent/notices" />
+          <UpcomingEventsCard notices={notices.data ?? []} to="/parent/notices" collapsible defaultOpen={false} />
+          <SchoolNewsCard notices={notices.data ?? []} honours={honours.data ?? []} to="/parent/notices" collapsible defaultOpen />
 
-          <section>
-            <SectionTitle icon={Sprout} iconClassName="text-jade-500">
-              What we are working on
-            </SectionTitle>
+          <Accordion
+            title="What we are working on"
+            icon={Sprout}
+            iconClassName="text-jade-500"
+            badge={`${openAreas.length} of ${MAX_GROWTH_AREAS}`}
+            defaultOpen
+            isPlayful
+          >
             {openAreas.length === 0 && !growthAreas.isLoading ? (
               <EmptyState
-                className="mt-3"
                 icon={Sprout}
                 title="No growth areas yet"
                 description="The school counsellor opens one only after reviewing a concern."
               />
             ) : (
-              <GrowthAreaList className="mt-3" growthAreas={openAreas} />
+              <GrowthAreaList growthAreas={openAreas} />
             )}
-          </section>
+          </Accordion>
         </div>
       </div>
 
-      <section>
-        <SectionTitle
-          icon={NotebookPen}
-          iconClassName="text-lilac-500"
-          action={
-            <div className="flex flex-wrap gap-2">
-              <Link to="/parent/observations" className={buttonClasses({ size: 'sm', variant: 'secondary' })}>
-                All observations
-                <ChevronRight />
-              </Link>
-              <Link to={newObservationPath} className={buttonClasses({ size: 'sm', variant: 'secondary' })}>
-                <Plus />
-                Add an observation
-              </Link>
-            </div>
-          }
-        >
-          What you have noticed
-        </SectionTitle>
+      <Accordion
+        title="What you have noticed"
+        icon={NotebookPen}
+        iconClassName="text-lilac-500"
+        badge={entries.length > 0 ? `${entries.length} recorded` : undefined}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link to="/parent/observations" className={buttonClasses({ size: 'sm', variant: 'secondary' })}>
+              All observations
+              <ChevronRight />
+            </Link>
+            <Link to={newObservationPath} className={buttonClasses({ size: 'sm', variant: 'secondary' })}>
+              <Plus />
+              Add an observation
+            </Link>
+          </div>
+        }
+        defaultOpen={false}
+        isPlayful
+      >
         {entries.length === 0 && !observations.isLoading ? (
           <EmptyState
-            className="mt-3"
             icon={NotebookPen}
             title="Nothing recorded yet"
-            description={`Celebrate something ${firstName} did, or note something to look into.`}
+            description={`Write down something to look into about ${firstName}.`}
           />
         ) : (
-          <Card isPlayful className="mt-3 p-6 sm:p-7">
-            <RuledList>
-              {entries.map((observation) => (
-                <RuledListItem
-                  key={observation.id}
-                  tone={observation.tone === 'positive' ? 'star' : observation.status === 'pending' ? 'pending' : 'default'}
-                >
-                  <ObservationEntry observation={observation} audience="family" authorName="You" />
-                </RuledListItem>
-              ))}
-            </RuledList>
-          </Card>
+          <RuledList>
+            {entries.map((observation) => (
+              <RuledListItem
+                key={observation.id}
+                tone={observation.tone === 'positive' ? 'star' : observation.status === 'pending' ? 'pending' : 'default'}
+              >
+                <ObservationEntry observation={observation} audience="family" authorName="You" />
+              </RuledListItem>
+            ))}
+          </RuledList>
         )}
-      </section>
+      </Accordion>
     </div>
   );
 }

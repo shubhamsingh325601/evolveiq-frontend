@@ -185,7 +185,7 @@ export function parentTopics(facts: ParentGuideFacts): AssistantTopic[] {
       question: 'What is the Holistic Index?',
       keywords: ['ehi', 'holistic', 'index', 'score', 'report', 'pillars'],
       answer:
-        'The EvolvIQ Holistic Index (EHI) is a score from 0 to 100 built from five pillars: education, skills, physical, wellbeing and character. It comes from what teachers and you notice and from the activities your child finishes. It is a picture of how they are developing, not a test result and never a clinical score.',
+        'The EvolvIQ Holistic Index (EHI) is a score from 0 to 100 built from five pillars: education, skills, physical, wellbeing and character. It comes from what teachers notice, what you share, and from the activities your child finishes. It is a picture of how they are developing, not a test result and never a clinical score.',
       link: { label: 'Open the full report', to: forChild('/parent/children/:childId/report') },
     },
     {
@@ -193,8 +193,8 @@ export function parentTopics(facts: ParentGuideFacts): AssistantTopic[] {
       question: 'How do stars work?',
       keywords: ['star', 'stars', 'reward', 'rewards', 'praise', 'celebrate'],
       answer:
-        "A star is something good a teacher or you noticed, kept with the giver's own words. Your child sees their stars too. You can give one: add an observation and choose “Something to celebrate”.",
-      link: { label: 'Celebrate something', to: current ? `/parent/observations/new?childId=${current.id}&tone=positive` : '/parent/observations/new' },
+        "A star is something good a teacher noticed at school, kept with their own words. Your child sees their stars too, on their dashboard and in Growth Moments.",
+      link: { label: `Open ${possessive(currentName)} dashboard`, to: forChild('/parent/children/:childId') },
     },
     {
       id: 'concern',

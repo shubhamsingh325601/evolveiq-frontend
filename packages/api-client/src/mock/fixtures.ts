@@ -740,44 +740,6 @@ export function buildSeed(now: Date = new Date()): MockState {
       createdDaysAgo: 3,
       ...celebrated,
     }),
-    observation({
-      id: 'obs-dinner',
-      studentId: 'stu-arjun',
-      authorId: 'usr-priya',
-      authorRole: 'parent',
-      area: 'communication',
-      when: 'today',
-      howOften: 'once',
-      description:
-        'Arjun told the whole story of his school trip at dinner without losing track, and used words I have not heard him use before.',
-      createdDaysAgo: 7,
-      ...celebrated,
-    }),
-    observation({
-      id: 'obs-uniform',
-      studentId: 'stu-maya',
-      authorId: 'usr-priya',
-      authorRole: 'parent',
-      area: 'routines',
-      when: 'this_week',
-      howOften: 'sometimes',
-      description: 'Maya laid out her uniform and packed her school bag the night before, all on her own.',
-      createdDaysAgo: 4,
-      ...celebrated,
-    }),
-    observation({
-      id: 'obs-change-of-plan',
-      studentId: 'stu-devan',
-      authorId: 'usr-neil',
-      authorRole: 'parent',
-      area: 'emotions',
-      when: 'this_week',
-      howOften: 'sometimes',
-      description:
-        'He managed the change of plan on Saturday much better than he would have a month ago. He asked what was happening instead of shutting down.',
-      createdDaysAgo: 2,
-      ...celebrated,
-    }),
   ];
 
   const assignment = (

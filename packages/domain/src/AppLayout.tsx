@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ArrowLeftRight, cn, DawnBackdrop, KeyRound } from '@evolveiq/ui';
 import type { AccountMenuSection } from './AccountMenu';
 import { AppBottomNav } from './AppBottomNav';
@@ -49,6 +50,12 @@ export function AppLayout({
   const [isCollapsed, setIsCollapsed] = useState(readIsCollapsed);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const accountSwitch = useAccountSwitch();
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) return;
+    window.scrollTo?.(0, 0);
+  }, [pathname, hash]);
 
   // The person's own account comes after the app's groups (a parent's children).
   const accountSections: AccountMenuSection[] = onChangePassword

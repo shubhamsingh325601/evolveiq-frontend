@@ -9,13 +9,13 @@ const STUDENTS = [
 ];
 
 describe('ObservationForm', () => {
-  it('submits a concern a parent recorded, without any teacher-only fields', async () => {
+  it('submits a concern a parent recorded, without any star picker or teacher-only fields', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
 
     render(<ObservationForm variant="parent" students={STUDENTS} onSubmit={onSubmit} />);
 
-    await user.click(screen.getByLabelText(/Something to look into/));
+    expect(screen.queryByLabelText(/Something to celebrate/)).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Which area does this fit'), 'social');
     await user.type(
       screen.getByLabelText('What did you notice'),
@@ -37,20 +37,40 @@ describe('ObservationForm', () => {
     });
   });
 
-  it('turns something good into a star, and says so', async () => {
+  it('lets a teacher turn something good into a star, and keeps parents on concerns even if defaultTone is positive', async () => {
     const user = userEvent.setup();
-    const onSubmit = vi.fn();
+    const onParentSubmit = vi.fn();
+    const { unmount } = render(
+      <ObservationForm
+        variant="parent"
+        students={STUDENTS}
+        defaultStudentId="stu-arjun"
+        defaultTone="positive"
+        onSubmit={onParentSubmit}
+      />,
+    );
 
-    render(<ObservationForm variant="parent" students={STUDENTS} defaultStudentId="stu-arjun" onSubmit={onSubmit} />);
+    expect(screen.queryByLabelText(/Something to celebrate/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Give a star' })).not.toBeInTheDocument();
+    unmount();
+
+    const onTeacherSubmit = vi.fn();
+    render(
+      <ObservationForm variant="teacher" students={STUDENTS} defaultStudentId="stu-arjun" onSubmit={onTeacherSubmit} />,
+    );
 
     await user.click(screen.getByLabelText(/Something to celebrate/));
     expect(screen.getByText(/It becomes a star on Arjun’s profile straight away/)).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Which area does this fit'), 'routines');
-    await user.type(screen.getByLabelText('What did you notice'), 'Packed his school bag the night before, all on his own.');
+    await user.selectOptions(screen.getByLabelText('Which area does this fit'), 'communication');
+    await user.type(screen.getByLabelText('What did you notice'), 'Shared his ideas clearly during group reading.');
     await user.click(screen.getByRole('button', { name: 'Give a star' }));
 
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-    expect(onSubmit.mock.calls[0]![0]).toMatchObject({ studentId: 'stu-arjun', tone: 'positive', area: 'routines' });
+    await waitFor(() => expect(onTeacherSubmit).toHaveBeenCalledTimes(1));
+    expect(onTeacherSubmit.mock.calls[0]![0]).toMatchObject({
+      studentId: 'stu-arjun',
+      tone: 'positive',
+      area: 'communication',
+    });
   });
 
   it('asks what kind of observation it is before sending', async () => {
@@ -161,10 +181,9 @@ describe('ObservationForm', () => {
 
     render(<ObservationForm variant="parent" students={STUDENTS} onSubmit={onSubmit} />);
 
-    await user.click(screen.getByLabelText(/Something to celebrate/));
     await user.selectOptions(screen.getByLabelText('Which area does this fit'), 'routines');
     await user.type(screen.getByLabelText('What did you notice'), 'Good');
-    await user.click(screen.getByRole('button', { name: 'Give a star' }));
+    await user.click(screen.getByRole('button', { name: 'Send observation' }));
 
     expect(await screen.findByText(/Add a little more detail/)).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();

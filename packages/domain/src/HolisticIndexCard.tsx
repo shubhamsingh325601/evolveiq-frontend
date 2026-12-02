@@ -57,8 +57,6 @@ export function HolisticIndexCard({ studentName, index, className }: HolisticInd
       <RingsChart
         className="mt-6"
         label={`${possessive(firstName)} EvolvIQ Holistic Index, ${index.score}, across its five pillars`}
-        centerValue={index.score}
-        centerLabel="EHI"
         series={index.dimensions.map((pillar) => ({
           key: pillar.dimension,
           label: HOLISTIC_DIMENSION_LABELS[pillar.dimension],

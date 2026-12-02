@@ -301,7 +301,7 @@ describe('mock backend: something good is a star', () => {
     expect(response.body.error.details).toEqual([{ field: 'level', message: 'is not allowed on a positive observation' }]);
   });
 
-  it('lets a parent give a star too', async () => {
+  it('does not let a parent give a star and excludes parent entries from stars', async () => {
     const parent = await tokenFor('priya@family.test');
 
     const created = await call('POST', ENDPOINTS.family.observations, {
@@ -309,10 +309,11 @@ describe('mock backend: something good is a star', () => {
       body: { ...praise, studentId: 'stu-maya', description: 'Read a whole chapter to her brother at bedtime.' },
     });
 
-    expect(created.status).toBe(201);
-    expect(created.body.observation).toMatchObject({ tone: 'positive', status: 'celebrated' });
+    expect(created.status).toBe(400);
+    expect(created.body.error.details).toEqual([{ field: 'tone', message: 'only teachers can give stars' }]);
+
     const stars = await call('GET', ENDPOINTS.students.stars('stu-maya'), { token: parent, query: { limit: 100 } });
-    expect(stars.body.stars[0].givenBy).toEqual({ fullName: 'Priya Ahluwalia', role: 'parent' });
+    expect(stars.body.stars.every((star: { givenBy: { role: string } }) => star.givenBy.role === 'teacher')).toBe(true);
   });
 });
 

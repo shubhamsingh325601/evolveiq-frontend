@@ -2,13 +2,15 @@ import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { businessDate, type Honour, type Notice, type NoticeCategory } from '@evolveiq/api-client';
 import { formatDayShort, formatMonth, NOTICE_CATEGORY_LABELS, upcomingNotices } from '@evolveiq/domain';
-import { Avatar, buttonClasses, CalendarDays, Card, ChevronRight, cn, Megaphone, Siren, Trophy } from '@evolveiq/ui';
+import { Accordion, Avatar, buttonClasses, CalendarDays, Card, ChevronRight, cn, Megaphone, Siren, Trophy } from '@evolveiq/ui';
 
 export interface SchoolNewsCardProps {
   notices: Notice[];
   honours: Honour[];
   /** Where the full notice board is. */
   to: string;
+  collapsible?: boolean;
+  defaultOpen?: boolean;
   className?: string;
 }
 
@@ -19,26 +21,29 @@ const DATED: NoticeCategory[] = ['event', 'activity', 'training'];
  * few dates, and how many emergency numbers are on the board — one tap from
  * the whole notice board.
  */
-export function SchoolNewsCard({ notices, honours, to, className }: SchoolNewsCardProps) {
+export function SchoolNewsCard({
+  notices,
+  honours,
+  to,
+  collapsible = false,
+  defaultOpen = true,
+  className,
+}: SchoolNewsCardProps) {
   const headingId = useId();
   const today = businessDate();
   const upcoming = upcomingNotices(notices, DATED, today).slice(0, 3);
   const emergencyCount = notices.filter((n) => n.category === 'emergency_contact').length;
   const staffOfMonth = honours.filter((h) => h.kind === 'staff_of_month').sort((a, b) => b.month.localeCompare(a.month))[0];
 
-  return (
-    <Card as="section" aria-labelledby={headingId} isPlayful className={cn('flex flex-col gap-5 p-6', className)}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 id={headingId} className="flex items-center gap-2 text-lg font-black tracking-tight text-ink">
-          <Megaphone className="size-5 text-honey-500" />
-          From school
-        </h2>
-        <Link to={to} className={buttonClasses({ size: 'sm', variant: 'secondary' })}>
-          Notice board
-          <ChevronRight />
-        </Link>
-      </div>
+  const boardLink = (
+    <Link to={to} className={buttonClasses({ size: 'sm', variant: 'secondary' })}>
+      Notice board
+      <ChevronRight />
+    </Link>
+  );
 
+  const body = (
+    <div className="flex flex-col gap-5">
       {staffOfMonth ? (
         <div className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-star-50 to-white p-3 ring-1 ring-inset ring-star-200">
           <Avatar name={staffOfMonth.honoree.fullName} />
@@ -79,6 +84,36 @@ export function SchoolNewsCard({ notices, honours, to, className }: SchoolNewsCa
           {emergencyCount === 1 ? '1 emergency number' : `${emergencyCount} emergency numbers`} on the board
         </Link>
       ) : null}
+    </div>
+  );
+
+  if (collapsible) {
+    return (
+      <Accordion
+        title="From school"
+        icon={Megaphone}
+        iconClassName="text-honey-500"
+        actions={boardLink}
+        defaultOpen={defaultOpen}
+        isPlayful
+        className={className}
+      >
+        {body}
+      </Accordion>
+    );
+  }
+
+  return (
+    <Card as="section" aria-labelledby={headingId} isPlayful className={cn('flex flex-col gap-5 p-6', className)}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id={headingId} className="flex items-center gap-2 text-lg font-black tracking-tight text-ink">
+          <Megaphone className="size-5 text-honey-500" />
+          From school
+        </h2>
+        {boardLink}
+      </div>
+
+      {body}
     </Card>
   );
 }

@@ -1,5 +1,7 @@
 export { cn } from './class-names';
 export * from './icons';
+export { Accordion } from './Accordion';
+export type { AccordionProps } from './Accordion';
 export { Avatar } from './Avatar';
 export type { AvatarProps } from './Avatar';
 export { Badge } from './Badge';

@@ -13,9 +13,6 @@ export interface RingsChartSeries {
 export interface RingsChartProps {
   /** Outermost ring first. Five fit comfortably. */
   series: RingsChartSeries[];
-  /** What the centre shows while no ring is picked, such as the overall index. */
-  centerValue: number;
-  centerLabel: string;
   /** Names the chart for assistive technology. */
   label: string;
   /** For a dark surface such as the sign-in panel. */
@@ -36,42 +33,79 @@ function clampPercent(value: number): number {
 /**
  * Concentric progress rings, one per series, beside a legend that prints every
  * value. Nothing has to be read from colour alone, and the paler hues never
- * carry their own contrast. Pointing at a ring or a legend row picks it: the
- * other rings step back and the centre shows the picked value. That is a
- * convenience only, since every value is already in the legend.
+ * carry their own contrast. Pointing at or selecting a ring or a legend row
+ * dims the other rings and highlights that series' colour bar and value in the
+ * legend, keeping the centre of the rings clear.
  */
 export function RingsChart({
   series,
-  centerValue,
-  centerLabel,
   label,
   isInverse = false,
   className,
 }: RingsChartProps) {
-  const [pickedKey, setPickedKey] = useState<string | null>(null);
-  const picked = series.find((item) => item.key === pickedKey);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const activeKey = selectedKey ?? hoveredKey;
+  const active = series.find((item) => item.key === activeKey);
+
+  const toggleSelected = (key: string) => {
+    if (selectedKey === key) {
+      setSelectedKey(null);
+      setHoveredKey(null);
+      return;
+    }
+    setSelectedKey(key);
+  };
 
   return (
     <div className={cn('flex items-center gap-5 sm:gap-7', className)}>
       <div className="relative size-36 shrink-0 sm:size-40">
-        <svg viewBox="0 0 100 100" role="img" aria-label={label} className="size-full">
+        <svg
+          viewBox="0 0 100 100"
+          role="img"
+          aria-label={label}
+          className="size-full"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setSelectedKey(null);
+          }}
+        >
           {series.map((item, index) => {
             const radius = OUTER_RADIUS - index * RING_STEP;
-            const isDimmed = picked !== undefined && picked.key !== item.key;
+            const isActive = active?.key === item.key;
+            const isDimmed = active !== undefined && !isActive;
             return (
               <g
                 key={item.key}
-                className={cn(item.colorClass, 'transition-opacity duration-200', isDimmed && 'opacity-25')}
-                onPointerEnter={() => setPickedKey(item.key)}
-                onPointerLeave={() => setPickedKey(null)}
+                data-series-key={item.key}
+                className={cn(item.colorClass, 'cursor-pointer transition-opacity duration-200', isDimmed && 'opacity-25')}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  toggleSelected(item.key);
+                }}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== 'touch') setHoveredKey(item.key);
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== 'touch') {
+                    setHoveredKey((current) => (current === item.key ? null : current));
+                  }
+                }}
               >
                 <circle
                   cx="50"
                   cy="50"
                   r={radius}
                   fill="none"
+                  stroke="transparent"
+                  strokeWidth={RING_STEP}
+                />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r={radius}
+                  fill="none"
                   stroke="currentColor"
-                  strokeOpacity={0.14}
+                  strokeOpacity={isActive ? 0.24 : 0.14}
                   strokeWidth={STROKE_WIDTH}
                 />
                 <circle
@@ -80,7 +114,7 @@ export function RingsChart({
                   r={radius}
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth={STROKE_WIDTH}
+                  strokeWidth={isActive ? STROKE_WIDTH + 0.75 : STROKE_WIDTH}
                   strokeLinecap="round"
                   pathLength={100}
                   strokeDasharray={`${clampPercent(item.value)} 100`}
@@ -92,56 +126,72 @@ export function RingsChart({
             );
           })}
         </svg>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
-        >
-          <span className={cn('text-2xl font-black leading-none', isInverse ? 'text-white' : 'text-ink')}>
-            {picked ? picked.value : centerValue}
-          </span>
-          {picked ? (
-            <span className={cn('mt-1.5 h-1 w-5 rounded-full bg-current', picked.colorClass)} />
-          ) : (
-            <span
-              className={cn(
-                'mt-1 text-[0.5625rem] font-bold uppercase tracking-widest',
-                isInverse ? 'text-white/60' : 'text-ink-faint',
-              )}
-            >
-              {centerLabel}
-            </span>
-          )}
-        </div>
       </div>
 
-      <ul className="min-w-0 flex-1">
-        {series.map((item) => (
-          <li
-            key={item.key}
-            onPointerEnter={() => setPickedKey(item.key)}
-            onPointerLeave={() => setPickedKey(null)}
-            className={cn(
-              'flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors',
-              pickedKey === item.key && (isInverse ? 'bg-white/10' : 'bg-iris-50/80'),
-            )}
-          >
-            <span
-              aria-hidden="true"
-              className={cn('size-2.5 shrink-0 rounded-full bg-current', item.colorClass)}
-            />
-            <span
-              className={cn(
-                'min-w-0 flex-1 truncate text-[0.6875rem] font-bold uppercase tracking-wider',
-                isInverse ? 'text-white/70' : 'text-ink-muted',
-              )}
-            >
-              {item.label}
-            </span>
-            <span className={cn('text-sm font-bold tabular-nums', isInverse ? 'text-white' : 'text-ink')}>
-              {item.value}
-            </span>
-          </li>
-        ))}
+      <ul className="min-w-0 flex-1 space-y-0.5">
+        {series.map((item) => {
+          const isActive = active?.key === item.key;
+          const isSelected = selectedKey === item.key;
+          const isDimmed = active !== undefined && !isActive;
+          return (
+            <li key={item.key}>
+              <button
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => toggleSelected(item.key)}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== 'touch') setHoveredKey(item.key);
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== 'touch') {
+                    setHoveredKey((current) => (current === item.key ? null : current));
+                  }
+                }}
+                className={cn(
+                  'flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-all duration-200',
+                  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-iris-500',
+                  isActive && (isInverse ? 'bg-white/15 ring-1 ring-inset ring-white/25' : 'bg-iris-50/90 ring-1 ring-inset ring-iris-200/80 shadow-sm'),
+                  isDimmed && 'opacity-45',
+                )}
+              >
+                <span aria-hidden="true" className="flex w-3 shrink-0 items-center justify-center">
+                  <span
+                    className={cn(
+                      'rounded-full bg-current transition-all duration-200',
+                      item.colorClass,
+                      isActive ? 'h-5 w-1.5 shadow-[0_0_8px_currentColor]' : 'size-2.5',
+                    )}
+                  />
+                </span>
+                <span
+                  className={cn(
+                    'min-w-0 flex-1 truncate text-[0.6875rem] font-bold uppercase tracking-wider transition-colors',
+                    isActive
+                      ? isInverse
+                        ? 'text-white'
+                        : 'text-ink'
+                      : isInverse
+                        ? 'text-white/70'
+                        : 'text-ink-muted',
+                  )}
+                >
+                  {item.label}
+                </span>
+                <span
+                  className={cn(
+                    'rounded-md px-1.5 py-0.5 text-sm font-bold tabular-nums transition-all duration-200',
+                    isActive &&
+                      (isInverse
+                        ? 'bg-white/20 text-base font-black ring-1 ring-inset ring-white/40'
+                        : cn(item.colorClass, 'bg-white text-base font-black shadow-sm ring-2 ring-inset ring-current')),
+                  )}
+                >
+                  <span className={cn(isInverse ? 'text-white' : 'text-ink')}>{item.value}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

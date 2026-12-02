@@ -61,7 +61,7 @@ describe('Family app', () => {
     expect(screen.queryByText(/is working on/)).not.toBeInTheDocument();
   });
 
-  it('shows a parent their child’s stars, from school and from home, but never a teacher’s concern', async () => {
+  it('shows a parent their child’s stars from school, but never a teacher’s concern', async () => {
     const user = await signInAsParent();
     const switcher = await screen.findByRole('navigation', { name: 'Your children' });
     await user.click(within(switcher).getByRole('link', { name: 'Maya' }));
@@ -69,25 +69,25 @@ describe('Family app', () => {
     const stars = await screen.findByRole('region', { name: 'Maya’s stars' });
     expect(await within(stars).findByText(/tangram puzzle/)).toBeInTheDocument();
     expect(within(stars).getByText(/Sunita Rao, teacher/)).toBeInTheDocument();
-    expect(within(stars).getByText('1 from school · 1 from home')).toBeInTheDocument();
+    expect(within(stars).getByText('From school')).toBeInTheDocument();
+    expect(within(stars).queryByText(/from home/i)).not.toBeInTheDocument();
     // Ms Rao's concern about Maya stays with the school.
     expect(screen.queryByText(/afternoon reading block/)).not.toBeInTheDocument();
     expect(screen.queryByText('Significant')).not.toBeInTheDocument();
   });
 
-  it('lets a parent celebrate something, and it is a star straight away', async () => {
+  it('lets a parent raise a concern without giving a star', async () => {
     const user = await signInAsParent();
     await screen.findByText('Review Arjun’s progress and pending tasks.');
 
-    await user.click(screen.getAllByRole('link', { name: /Celebrate something/ })[0]!);
-    expect(await screen.findByLabelText(/Something to celebrate/)).toBeChecked();
+    expect(screen.queryByRole('link', { name: /Celebrate something/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: /Raise a concern/ }));
+    expect(screen.queryByLabelText(/Something to celebrate/)).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Which area does this fit'), 'physical');
-    await user.type(screen.getByLabelText('What did you notice'), 'Rode his bicycle all the way to the park without stabilisers.');
-    await user.click(screen.getByRole('button', { name: 'Give a star' }));
+    await user.type(screen.getByLabelText('What did you notice'), 'Complained of tired knees after cycling to the park.');
+    await user.click(screen.getByRole('button', { name: 'Send observation' }));
 
-    const stars = await screen.findByRole('region', { name: 'Arjun’s stars' });
-    expect(await within(stars).findByText(/without stabilisers/)).toBeInTheDocument();
-    expect(within(stars).getByText('1 from school · 2 from home')).toBeInTheDocument();
+    expect(await screen.findByText(/Complained of tired knees/)).toBeInTheDocument();
   });
 
   it('switches the dashboard to another child from the pills', async () => {
@@ -109,9 +109,9 @@ describe('Family app', () => {
 
     expect(await screen.findByText(/nervous before the school assembly/)).toBeInTheDocument();
     expect(screen.getAllByText('Read by the school').length).toBeGreaterThan(0);
-    // Her own good news about Maya is a star.
-    expect(screen.getByText(/laid out her uniform/)).toBeInTheDocument();
-    expect(screen.getAllByText('Star given').length).toBeGreaterThan(0);
+    // Her pending concern about Maya is listed with its status.
+    expect(screen.getByText(/cousin’s birthday/)).toBeInTheDocument();
+    expect(screen.getAllByText('Awaiting review').length).toBeGreaterThan(0);
     // A teacher's observation about Maya is never in a parent's list.
     expect(screen.queryByText(/afternoon reading block/)).not.toBeInTheDocument();
     expect(screen.queryByText('Significant')).not.toBeInTheDocument();

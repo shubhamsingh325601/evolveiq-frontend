@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { HolisticIndex } from '@evolveiq/api-client';
 import { HolisticIndexCard } from './HolisticIndexCard';
@@ -71,5 +72,41 @@ describe('HolisticIndexCard', () => {
     render(<HolisticIndexCard studentName="Maya Ahluwalia" index={firstYearOnly} />);
 
     expect(screen.queryByText(/since last year/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the chart centre clear of numbers and letters', () => {
+    render(<HolisticIndexCard studentName="Maya Ahluwalia" index={INDEX} />);
+
+    expect(screen.queryByText('EHI')).not.toBeInTheDocument();
+    // Only the card header displays the overall 78 score, not the ring centre.
+    expect(screen.getAllByText('78')).toHaveLength(1);
+  });
+
+  it('highlights the legend row and dims other rings when a ring or legend row is selected', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<HolisticIndexCard studentName="Maya Ahluwalia" index={INDEX} />);
+
+    const skillsRing = container.querySelector('g[data-series-key="skills"]')!;
+    const educationRing = container.querySelector('g[data-series-key="education"]')!;
+    const skillsButton = screen.getByRole('button', { name: /Skills/i });
+    const educationButton = screen.getByRole('button', { name: /Education/i });
+
+    await user.click(skillsRing);
+
+    expect(skillsButton).toHaveAttribute('aria-pressed', 'true');
+    expect(educationButton).toHaveAttribute('aria-pressed', 'false');
+    expect(educationRing).toHaveClass('opacity-25');
+    expect(skillsRing).not.toHaveClass('opacity-25');
+    expect(educationButton).toHaveClass('opacity-45');
+    expect(skillsButton).not.toHaveClass('opacity-45');
+    // Selecting a ring still never puts its number in the chart centre.
+    expect(screen.getAllByText('76')).toHaveLength(1);
+
+    // Tapping the selected legend row again clears the selection.
+    await user.click(skillsButton);
+
+    expect(skillsButton).toHaveAttribute('aria-pressed', 'false');
+    expect(educationRing).not.toHaveClass('opacity-25');
+    expect(educationButton).not.toHaveClass('opacity-45');
   });
 });

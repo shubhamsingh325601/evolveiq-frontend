@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
   DEMO_PASSWORD,
   DEMO_PIN,
@@ -117,6 +117,10 @@ export function SignInLayout({
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const isStudent = isStudentsOnly || (allowsStudents && mode === 'student');
 
+  useEffect(() => {
+    window.scrollTo?.(0, 0);
+  }, []);
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const name = identifier.trim();
@@ -185,8 +189,6 @@ export function SignInLayout({
                 isInverse
                 className="mt-5"
                 label="An example EvolvIQ Holistic Index of 78 across five pillars"
-                centerValue={78}
-                centerLabel="EHI"
                 series={EXAMPLE_PILLARS.map((pillar) => ({
                   key: pillar.dimension,
                   label: HOLISTIC_DIMENSION_LABELS[pillar.dimension],

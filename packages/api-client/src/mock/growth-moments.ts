@@ -63,15 +63,16 @@ function milestonesFor(
   });
 }
 
-/** All of a child's moments, newest first. */
+/** All of a child's moments, newest first. Only teacher-given stars count as stars. */
 export function buildGrowthMoments(stars: readonly MomentStar[], completions: readonly MomentCompletion[]): GrowthMoment[] {
-  const starMoments: GrowthMoment[] = stars.map((s) => ({
+  const schoolStars = stars.filter((s) => s.authorRole === 'teacher');
+  const starMoments: GrowthMoment[] = schoolStars.map((s) => ({
     id: `star-${s.id}`,
     kind: 'star',
-    title: s.authorRole === 'teacher' ? 'A star from school' : 'A star from home',
+    title: 'A star from school',
     detail: s.description,
     area: s.area,
-    givenBy: { fullName: s.authorName, role: s.authorRole === 'parent' ? 'parent' : 'teacher' },
+    givenBy: { fullName: s.authorName, role: 'teacher' },
     occurredAt: s.createdAt.toISOString(),
   }));
   const activityMoments: GrowthMoment[] = completions.map((c) => ({
@@ -87,7 +88,7 @@ export function buildGrowthMoments(stars: readonly MomentStar[], completions: re
   const oldestFirst = <T extends { createdAt?: Date; completedAt?: Date }>(items: readonly T[]) =>
     items.map((i) => (i.createdAt ?? i.completedAt) as Date).sort((a, b) => a.getTime() - b.getTime());
   const milestones = [
-    ...milestonesFor('milestone-stars', oldestFirst(stars), STAR_MILESTONES, starMilestoneTitle),
+    ...milestonesFor('milestone-stars', oldestFirst(schoolStars), STAR_MILESTONES, starMilestoneTitle),
     ...milestonesFor('milestone-activities', oldestFirst(completions), ACTIVITY_MILESTONES, activityMilestoneTitle),
   ];
 

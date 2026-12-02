@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import type { Star } from '@evolveiq/api-client';
 import { addMonths, businessMonth } from '@evolveiq/api-client';
-import { Card, cn, Star as StarIcon } from '@evolveiq/ui';
+import { Accordion, Card, cn, Star as StarIcon } from '@evolveiq/ui';
 import { possessive } from './holistic-index';
 
 export interface StarsOverTimeProps {
@@ -10,6 +10,8 @@ export interface StarsOverTimeProps {
   audience: 'student' | 'family' | 'staff';
   /** How many months to show, ending with the current one. */
   months?: number;
+  collapsible?: boolean;
+  defaultOpen?: boolean;
   className?: string;
 }
 
@@ -26,19 +28,24 @@ export function starsByMonth(stars: Star[], months: number, now: Date = new Date
  * Stars earned each month, as bars. The table underneath is the same data for
  * screen readers, so the chart never carries meaning on its own.
  */
-export function StarsOverTime({ stars, name, audience, months = 6, className }: StarsOverTimeProps) {
+export function StarsOverTime({
+  stars,
+  name,
+  audience,
+  months = 6,
+  collapsible = false,
+  defaultOpen = true,
+  className,
+}: StarsOverTimeProps) {
   const headingId = useId();
   const data = starsByMonth(stars, months);
   const top = Math.max(1, ...data.map((d) => d.count));
   const title = audience === 'student' ? 'Your stars, month by month' : name ? `${possessive(name)} stars, month by month` : 'Stars, month by month';
+  const totalInWindow = data.reduce((sum, d) => sum + d.count, 0);
 
-  return (
-    <Card as="section" aria-labelledby={headingId} isPlayful className={cn('p-6', className)}>
-      <h2 id={headingId} className="flex items-center gap-2 text-lg font-black tracking-tight text-ink">
-        <StarIcon className="size-5 shrink-0 fill-honey-300 text-honey-500" />
-        {title}
-      </h2>
-      <div className="mt-5 flex h-36 items-end gap-3" aria-hidden="true">
+  const body = (
+    <>
+      <div className={cn('flex h-36 items-end gap-3', !collapsible && 'mt-5')} aria-hidden="true">
         {data.map((d) => (
           <div key={d.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
             <span className="text-xs font-black text-ink">{d.count > 0 ? d.count : ''}</span>
@@ -67,6 +74,32 @@ export function StarsOverTime({ stars, name, audience, months = 6, className }: 
           ))}
         </tbody>
       </table>
+    </>
+  );
+
+  if (collapsible) {
+    return (
+      <Accordion
+        title={title}
+        icon={StarIcon}
+        iconClassName="fill-honey-300 text-honey-500"
+        badge={`${totalInWindow} ${totalInWindow === 1 ? 'star' : 'stars'}`}
+        defaultOpen={defaultOpen}
+        isPlayful
+        className={className}
+      >
+        {body}
+      </Accordion>
+    );
+  }
+
+  return (
+    <Card as="section" aria-labelledby={headingId} isPlayful className={cn('p-6', className)}>
+      <h2 id={headingId} className="flex items-center gap-2 text-lg font-black tracking-tight text-ink">
+        <StarIcon className="size-5 shrink-0 fill-honey-300 text-honey-500" />
+        {title}
+      </h2>
+      {body}
     </Card>
   );
 }
